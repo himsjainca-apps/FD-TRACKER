@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FD Investment, Cash Flow & TDS Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tab-btn.active {
+      color: #4f46e5;
+      border-bottom-color: #4f46e5;
+      background-color: rgba(79, 70, 229, 0.05);
+    }
+    .preset-btn.active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+    }
+    .profile-pill.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Brand & Primary Action -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">FD Tracker</h1>
+            <p class="text-xs text-slate-500">Family Portfolio • Cash Flow & TDS Planner</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="quarterModeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+            Indian FY (Apr–Mar)
+          </span>
+          <button onclick="openFDModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition active:scale-[0.99]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            Add FD
+          </button>
+        </div>
+      </div>
+
+      <!-- Persistent Global Family Member Profile Switcher -->
+      <div class="py-2.5 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <div class="flex items-center gap-2 overflow-x-auto pb-0.5" id="globalProfileBar"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="activeViewBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            Viewing: Consolidated
+          </span>
+          <button onclick="openProfilesModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+            + Manage Profiles
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs Navigation -->
+      <nav class="flex gap-1 overflow-x-auto -mb-px border-t border-slate-100" aria-label="Tabs">
+        <button data-tab="overview" onclick="switchTab('overview')" class="tab-btn active whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 rounded-t-lg transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+          Overview & Period Inspector
+        </button>
+        <button data-tab="register" onclick="switchTab('register')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 rounded-t-lg transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/></svg>
+          FD Register
+        </button>
+        <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-slate-900 rounded-t-lg transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Settings
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Sample Data Banner -->
+    <div id="sampleBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 animate-fade-in">
+      <div class="flex items-center gap-2.5 text-sm text-amber-900">
+        <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+        <span>You are viewing <strong>sample FDs across 3 family profiles</strong> (Self, Spouse, Daughter Purva). Toggle profiles above to compare Individual vs Consolidated views.</span>
+      </div>
+      <button onclick="confirmClearSample()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition shrink-0">
+        Clear Sample Data
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: OVERVIEW & PERIOD INSPECTOR ==================== -->
+    <section id="tab-overview" class="space-y-6 animate-fade-in">
+      <!-- Top KPI Strip: Current FY & Next 5 FY (FY-by-FY) -->
+      <div id="topKpiStrip" class="space-y-4"></div>
+
+      <!-- Custom Period & Quarter Inspector -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Custom Period & Quarter Inspector</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Select any preset or custom date range to analyze cash flows, TDS, maturities, and new bookings.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="applyPreset('this_quarter')" data-preset="this_quarter" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">This Quarter</button>
+            <button onclick="applyPreset('next_quarter')" data-preset="next_quarter" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Next Quarter</button>
+            <button onclick="applyPreset('current_fy')" data-preset="current_fy" class="preset-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Current FY</button>
+            <button onclick="applyPreset('next_5_fy')" data-preset="next_5_fy" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Next 5 FY</button>
+            <button onclick="applyPreset('next_6m')" data-preset="next_6m" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Next 6 Months</button>
+            <button onclick="applyPreset('custom')" data-preset="custom" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">Custom Range</button>
+          </div>
+        </div>
+
+        <!-- Date Range Inputs -->
+        <div class="flex flex-col sm:flex-row sm:items-end gap-3 bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div class="flex-1">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">From Date</label>
+            <input type="date" id="rangeStart" onchange="onCustomDateChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex-1">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">To Date</label>
+            <input type="date" id="rangeEnd" onchange="onCustomDateChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="text-xs text-slate-500 sm:pb-2.5 sm:px-2" id="rangeDurationLabel"></div>
+        </div>
+
+        <!-- Selected Window Summary Cards -->
+        <div id="periodSummaryCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <!-- FY-by-FY Breakdown Table (Shown when Next 5 FY is active) -->
+        <div id="next5FyBreakdown" class="hidden rounded-xl border border-indigo-100 bg-indigo-50/40 overflow-hidden">
+          <div class="px-4 py-3 border-b border-indigo-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Next 5 FY Breakdown (FY-by-FY)</h3>
+              <p class="text-xs text-slate-500" id="next5FySubtitle">Indian Financial Years (Apr–Mar) scoped to the active profile view</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-white/80 border-b border-indigo-100 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="px-4 py-2.5">Financial Year</th>
+                  <th class="px-3 py-2.5 text-right">Gross Cash Flow</th>
+                  <th class="px-3 py-2.5 text-right">TDS</th>
+                  <th class="px-3 py-2.5 text-right">Net Cash Flow</th>
+                  <th class="px-3 py-2.5 text-right">Maturing FDs</th>
+                  <th class="px-4 py-2.5 text-right">Booked FDs</th>
+                </tr>
+              </thead>
+              <tbody id="next5FyBody" class="divide-y divide-indigo-100/70 bg-white/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Member-wise Exposure & TDS Breakdown (Consolidated Mode Only) -->
+      <div id="memberExposureCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Family Member-wise Exposure & Projected TDS</h3>
+            <p class="text-xs text-slate-500">Compare active principal and annual projected TDS across profiles (Consolidated view)</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+          <div class="lg:col-span-2 relative h-64 w-full">
+            <canvas id="memberChart"></canvas>
+          </div>
+          <div id="memberSummaryList" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Cash Flow Stacked Bar Chart -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Cash Flow Projection (Net vs TDS)</h3>
+              <p class="text-xs text-slate-500">Grouped for the selected period window</p>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+              <button id="chartMonthlyBtn" onclick="setChartGranularity('monthly')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">Monthly</button>
+              <button id="chartQuarterlyBtn" onclick="setChartGranularity('quarterly')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Quarterly</button>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="cashFlowChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Bank Exposure Donut Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-slate-900">Bank-wise Exposure</h3>
+            <p class="text-xs text-slate-500">Active principal parked across banks</p>
+          </div>
+          <div class="relative h-56 w-full flex-1 flex items-center justify-center">
+            <canvas id="bankChart"></canvas>
+          </div>
+          <div id="bankLegend" class="mt-3 space-y-1.5 max-h-32 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Event Breakdown Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Cash-Flow, Accrual &amp; TDS Events in Selected Window</h3>
+            <p class="text-xs text-slate-500" id="eventsCountLabel">Showing 0 events</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="eventFilterPills">
+            <button type="button" data-evfilter="all" onclick="setEventTypeFilter('all')" class="ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">All</button>
+            <button type="button" data-evfilter="payout" onclick="setEventTypeFilter('payout')" class="ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Payouts</button>
+            <button type="button" data-evfilter="accrual" onclick="setEventTypeFilter('accrual')" class="ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Accruals</button>
+            <button type="button" data-evfilter="reinvested_net" onclick="setEventTypeFilter('reinvested_net')" class="ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Reinvested Net</button>
+            <button type="button" data-evfilter="maturity" onclick="setEventTypeFilter('maturity')" class="ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Maturities</button>
+          </div>
+        </div>
+        <!-- Window Event Totals Strip (no double counting of liquid cash vs reinvested) -->
+        <div id="eventsTotalsStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3 px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="px-5 py-3">Date</th>
+                <th class="px-4 py-3">Profile / Holder</th>
+                <th class="px-4 py-3">Bank / FD</th>
+                <th class="px-4 py-3">Event Type</th>
+                <th class="px-4 py-3 text-right">Gross / Accrued</th>
+                <th class="px-4 py-3 text-right">TDS</th>
+                <th class="px-4 py-3 text-right">Net Cash Payout</th>
+                <th class="px-5 py-3 text-right">Net Reinvested</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FD REGISTER ==================== -->
+    <section id="tab-register" class="hidden space-y-5 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <input type="text" id="registerSearch" oninput="renderRegister()" placeholder="Search bank, holder, nickname..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <select id="filterBank" onchange="renderRegister()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All Banks</option>
+          </select>
+          <select id="filterTDS" onchange="renderRegister()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All TDS Status</option>
+            <option value="yes">TDS Applicable</option>
+            <option value="no">TDS Exempt</option>
+          </select>
+          <select id="filterStatus" onchange="renderRegister()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="matured">Matured</option>
+            <option value="closed_early">Closed Early</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="fdrQuarterFYSelect" onchange="renderRegister()" title="Select Financial Year for expanded FDR quarter details" class="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <button type="button" onclick="toggleAllFDRAccordions(true)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">Expand All</button>
+          <button type="button" onclick="toggleAllFDRAccordions(false)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50">Collapse All</button>
+          <button onclick="exportCSV()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            CSV
+          </button>
+          <button onclick="exportQuarterMatrixCSV()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/></svg>
+            Qtr Matrix CSV
+          </button>
+          <button onclick="exportJSON()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            JSON Backup
+          </button>
+          <label class="cursor-pointer px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            Import JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs text-slate-500 flex items-center justify-between gap-2">
+          <span>Click any FDR row below to view its complete <strong>Quarter-wise Schedule</strong> (Accruals, TDS, Net Reinvested / Cash Payout &amp; Closing Balance).</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="px-5 py-3">Profile / Holder</th>
+                <th class="px-4 py-3">Bank / Reference</th>
+                <th class="px-4 py-3 text-right">Principal</th>
+                <th class="px-4 py-3 text-right">Rate</th>
+                <th class="px-4 py-3">Payout & Comp.</th>
+                <th class="px-4 py-3">Start → Maturity</th>
+                <th class="px-4 py-3 text-right">Maturity Receivable</th>
+                <th class="px-4 py-3">TDS</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-5 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="registerTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TDS PLANNER ==================== -->
+    <section id="tab-tds" class="hidden space-y-6 animate-fade-in">
+      <!-- What-If Simulator Impact Strip -->
+      <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-5 text-white shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-indigo-100 text-[11px] font-semibold uppercase tracking-wider mb-1.5">
+              Live What-If Simulator
+            </div>
+            <h2 class="text-lg font-bold">TDS Impact Simulator & Quarterly Matrix</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Temporarily toggle TDS applicability below to test Form 15G/15H or threshold scenarios for the active view (Individual or Consolidated).</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="resetWhatIf()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition">
+              Reset Toggles
+            </button>
+          </div>
+        </div>
+        <div id="whatIfMetrics" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5"></div>
+      </div>
+
+      <!-- FY / Year Selector + Matrix -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Quarter-wise TDS Deduction Matrix</h3>
+            <p class="text-xs text-slate-500" id="tdsMatrixSubtitle">Showing projected TDS per FD</p>
+          </div>
+          <select id="tdsYearSelect" onchange="renderTDSPlanner()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr id="tdsMatrixHead" class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500"></tr>
+            </thead>
+            <tbody id="tdsMatrixBody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="tdsMatrixFoot" class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SETTINGS ==================== -->
+    <section id="tab-settings" class="hidden space-y-6 animate-fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Family Member Profiles Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Family Member Profiles</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Add, edit, or remove holders to track FDs individually or consolidated.</p>
+            </div>
+            <button onclick="openProfilesModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+              + Manage
+            </button>
+          </div>
+          <div id="settingsProfilesList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+        </div>
+
+        <!-- Calculation & Tax Preferences -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Calculation & Tax Preferences</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Defaults applied immediately across all dashboards and projections.</p>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Default TDS Rate (%)</label>
+            <input type="number" id="settingDefaultTdsRate" min="0" max="30" step="0.5" onchange="saveSettingsFromUI()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-xs text-slate-500 mt-1">Commonly 10% with PAN, 20% without PAN.</p>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Cumulative FD TDS Timing Mode</label>
+            <select id="settingCumulativeTdsMode" onchange="saveSettingsFromUI()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="quarterly_accrual">Quarterly Accrual (matches most Indian banks)</option>
+              <option value="at_maturity">At Maturity Only</option>
+              <option value="at_payout">At Payout / Yearly End</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Quarter Calendar System</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="modeFYBtn" onclick="setQuarterSystem('FY')" class="px-3 py-2.5 rounded-xl border text-sm font-semibold transition">Indian FY (Apr–Mar)</button>
+              <button id="modeCYBtn" onclick="setQuarterSystem('CY')" class="px-3 py-2.5 rounded-xl border text-sm font-semibold transition">Calendar (Jan–Dec)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Management & Backup -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-base font-bold text-slate-900">Data Management & Backup</h2>
+            <p class="text-xs text-slate-500">All profiles, FDs, and settings are stored locally in your browser's localStorage.</p>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">Export JSON Backup</button>
+              <label class="cursor-pointer px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+                Restore JSON Backup
+                <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+              </label>
+              <button onclick="exportCSV()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">Export CSV</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 sm:border-l sm:border-slate-200 sm:pl-6">
+            <button onclick="confirmClearSample()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">Clear Sample Data</button>
+            <button onclick="confirmResetAll()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">Reset All Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Disclaimer -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+      <p><strong>Disclaimer:</strong> Projections are indicative and based on user-entered rates, compounding, and TDS flags. Final tax &amp; TDS reconciliation should always be verified against Form 26AS, AIS, and official bank interest/TDS certificates.</p>
+      <p class="shrink-0 text-slate-400">Stored locally in your browser</p>
+    </div>
+  </footer>
+
+  <!-- ==================== ADD / EDIT FD MODAL ==================== -->
+  <div id="fdModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="fdModalTitle" class="text-lg font-bold text-slate-900">Add Fixed Deposit</h3>
+        <button onclick="closeFDModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="fdForm" onsubmit="saveFDForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="fdId" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Family Member / Holder *</label>
+            <select id="fdHolderId" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name *</label>
+            <input type="text" id="fdBank" list="bankSuggestions" required placeholder="e.g., HDFC Bank" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="bankSuggestions">
+              <option value="HDFC Bank"></option>
+              <option value="SBI"></option>
+              <option value="ICICI Bank"></option>
+              <option value="Axis Bank"></option>
+              <option value="Kotak Mahindra"></option>
+              <option value="IDFC FIRST Bank"></option>
+              <option value="IndusInd Bank"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">FD Reference / Nickname</label>
+            <input type="text" id="fdRef" placeholder="e.g., Education Fund #1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Principal (₹) *</label>
+            <input type="number" id="fdPrincipal" required min="1" step="1" placeholder="500000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Interest Rate (% p.a.) *</label>
+            <input type="number" id="fdRate" required min="0.1" max="25" step="0.01" placeholder="7.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date *</label>
+            <input type="date" id="fdStartDate" required onchange="recalcModalMaturity()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tenure *</label>
+            <div class="flex gap-2">
+              <input type="number" id="fdTenureVal" required min="1" step="1" value="12" oninput="recalcModalMaturity()" class="w-20 rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <select id="fdTenureUnit" onchange="recalcModalMaturity()" class="flex-1 rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="months">Months</option>
+                <option value="years">Years</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Maturity Date (auto / override)</label>
+            <input type="date" id="fdMaturityDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="fdStatus" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="active">Active</option>
+              <option value="matured">Matured</option>
+              <option value="closed_early">Closed Early</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payout Type</label>
+            <select id="fdPayoutType" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="cumulative_at_maturity">Cumulative (At Maturity)</option>
+              <option value="monthly">Monthly Payout</option>
+              <option value="quarterly">Quarterly Payout</option>
+              <option value="half_yearly">Half-Yearly Payout</option>
+              <option value="yearly">Yearly Payout</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Compounding Frequency</label>
+            <select id="fdCompounding" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="quarterly">Quarterly (Standard Indian FD)</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="simple">Simple Interest</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="fdTdsApplicable" checked onchange="toggleModalTdsRate()" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div>
+                <span class="text-sm font-semibold text-slate-800 block">TDS Applicable on this FD</span>
+                <span class="text-xs text-slate-500">Uncheck if exempt (e.g., Form 15G/15H or under threshold)</span>
+              </div>
+            </label>
+            <div class="w-32">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">TDS Rate (%)</label>
+              <input type="number" id="fdTdsRate" min="0" max="30" step="0.5" value="10" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Tax / TDS Note (Optional)</label>
+            <input type="text" id="fdTdsNote" placeholder="e.g., Form 15G submitted for FY 2026-27" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeFDModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">Save FD</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MANAGE FAMILY PROFILES MODAL ==================== -->
+  <div id="profilesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Manage Family Member Profiles</h3>
+          <p class="text-xs text-slate-500">Add, rename, or configure tax notes for each holder</p>
+        </div>
+        <button onclick="closeProfilesModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Add / Edit Profile Form -->
+        <form onsubmit="saveProfileForm(event)" class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <input type="hidden" id="profEditId" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Profile Name *</label>
+              <input type="text" id="profName" required placeholder="e.g., Father, HUF, Son" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">PAN / Tax Note (Optional)</label>
+              <input type="text" id="profTaxNote" placeholder="e.g., 30% Slab / 15G Eligible" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="profSenior" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              Senior Citizen (60+ yrs)
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="profCancelEditBtn" onclick="resetProfileForm()" class="hidden px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+              <button type="submit" id="profSaveBtn" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">Add Profile</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Existing Profiles List -->
+        <div id="profilesModalList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-4 animate-fade-in">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-fade-in">
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & STATE
+    // =========================================================================
+    const STORAGE_KEY = 'fd_tracker_v2_family_data';
+    const PROFILE_COLORS = ['#4f46e5', '#059669', '#d97706', '#0ea5e9', '#e11d48', '#7c3aed', '#14b8a6', '#64748b'];
+    const BANK_COLORS = ['#4f46e5', '#059669', '#d97706', '#0ea5e9', '#e11d48', '#7c3aed', '#64748b', '#14b8a6'];
+
+    const DEFAULT_PROFILES = [
+      { id: 'prof-self', name: 'Self', taxNote: '30% Tax Slab', isSenior: false, color: '#4f46e5' },
+      { id: 'prof-spouse', name: 'Spouse', taxNote: 'Form 15G Eligible', isSenior: false, color: '#059669' },
+      { id: 'prof-purva', name: 'Daughter (Purva)', taxNote: 'Under Exemption Limit', isSenior: false, color: '#d97706' }
+    ];
+
+    const SAMPLE_FDS = [
+      {
+        id: 'sample-1', isSample: true, holderId: 'prof-self',
+        bankName: 'HDFC Bank', fdReference: 'HDFC Core Cumulative',
+        principal: 600000, startDate: '2026-01-15', tenureValue: 2, tenureUnit: 'years', maturityDate: '2028-01-15',
+        interestRate: 7.25, payoutType: 'cumulative_at_maturity', compoundingFrequency: 'quarterly',
+        tdsApplicable: true, tdsRate: 10, tdsSectionRuleNote: 'Regular TDS @ 10%', status: 'active'
+      },
+      {
+        id: 'sample-2', isSample: true, holderId: 'prof-self',
+        bankName: 'SBI', fdReference: 'SBI Quarterly Income',
+        principal: 400000, startDate: '2025-10-01', tenureValue: 18, tenureUnit: 'months', maturityDate: '2027-04-01',
+        interestRate: 6.95, payoutType: 'quarterly', compoundingFrequency: 'quarterly',
+        tdsApplicable: true, tdsRate: 10, tdsSectionRuleNote: 'PAN linked', status: 'active'
+      },
+      {
+        id: 'sample-3', isSample: true, holderId: 'prof-spouse',
+        bankName: 'ICICI Bank', fdReference: 'ICICI Monthly Cashflow',
+        principal: 450000, startDate: '2026-04-05', tenureValue: 1, tenureUnit: 'years', maturityDate: '2027-04-05',
+        interestRate: 7.10, payoutType: 'monthly', compoundingFrequency: 'monthly',
+        tdsApplicable: false, tdsRate: 10, tdsSectionRuleNote: 'Form 15G submitted', status: 'active'
+      },
+      {
+        id: 'sample-4', isSample: true, holderId: 'prof-spouse',
+        bankName: 'Kotak Mahindra', fdReference: 'Kotak Short-Term Ladder',
+        principal: 300000, startDate: '2026-08-10', tenureValue: 200, tenureUnit: 'days', maturityDate: '2027-02-26',
+        interestRate: 6.85, payoutType: 'cumulative_at_maturity', compoundingFrequency: 'quarterly',
+        tdsApplicable: true, tdsRate: 10, tdsSectionRuleNote: 'Threshold check needed', status: 'active'
+      },
+      {
+        id: 'sample-5', isSample: true, holderId: 'prof-purva',
+        bankName: 'Axis Bank', fdReference: 'Purva Education Corpus',
+        principal: 350000, startDate: '2026-06-01', tenureValue: 3, tenureUnit: 'years', maturityDate: '2029-06-01',
+        interestRate: 7.50, payoutType: 'cumulative_at_maturity', compoundingFrequency: 'quarterly',
+        tdsApplicable: false, tdsRate: 10, tdsSectionRuleNote: 'Exempt — under limit', status: 'active'
+      },
+      {
+        id: 'sample-6', isSample: true, holderId: 'prof-purva',
+        bankName: 'HDFC Bank', fdReference: 'Purva Half-Yearly Yield',
+        principal: 200000, startDate: '2026-02-01', tenureValue: 2, tenureUnit: 'years', maturityDate: '2028-02-01',
+        interestRate: 7.20, payoutType: 'half_yearly', compoundingFrequency: 'quarterly',
+        tdsApplicable: false, tdsRate: 10, tdsSectionRuleNote: 'Form 15G eligible', status: 'active'
+      }
+    ];
+
+    let state = {
+      profiles: [],
+      fds: [],
+      settings: {
+        defaultTdsRate: 10,
+        cumulativeTdsMode: 'quarterly_accrual',
+        quarterSystem: 'FY'
+      },
+      ui: {
+        activeTab: 'overview',
+        selectedProfileId: 'all', // 'all' = Consolidated, or specific profile.id
+        preset: 'current_fy',
+        rangeStart: '',
+        rangeEnd: '',
+        chartGranularity: 'monthly',
+        eventTypeFilter: 'all',
+        expandedFDRs: {}
+      },
+      whatIfOverrides: {}
+    };
+
+    let cashFlowChartInstance = null;
+    let bankChartInstance = null;
+    let memberChartInstance = null;
+    let confirmCallback = null;
+
+    // =========================================================================
+    // PROFILE HELPERS
+    // =========================================================================
+    function getProfileById(id) {
+      return state.profiles.find(p => p.id === id) || null;
+    }
+
+    function getProfileName(id) {
+      const p = getProfileById(id);
+      return p ? p.name : 'Unassigned';
+    }
+
+    function getProfileColor(id) {
+      const p = getProfileById(id);
+      if (p && p.color) return p.color;
+      return '#64748b';
+    }
+
+    function getScopedFDs() {
+      if (state.ui.selectedProfileId === 'all') return state.fds;
+      return state.fds.filter(f => f.holderId === state.ui.selectedProfileId);
+    }
+
+    function selectGlobalProfile(profileId) {
+      state.ui.selectedProfileId = profileId;
+      renderGlobalProfileBar();
+      refreshCurrentTab();
+    }
+
+    function renderGlobalProfileBar() {
+      const bar = document.getElementById('globalProfileBar');
+      const allActive = state.ui.selectedProfileId === 'all';
+      const totalFDs = state.fds.filter(f => f.status === 'active').length;
+
+      let html = `
+        <button onclick="selectGlobalProfile('all')" class="profile-pill ${allActive ? 'active' : ''} whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+          Consolidated (All)
+          <span class="opacity-70 text-[10px]">(${totalFDs})</span>
+        </button>
+      `;
+
+      for (const p of state.profiles) {
+        const isActive = state.ui.selectedProfileId === p.id;
+        const count = state.fds.filter(f => f.holderId === p.id && f.status === 'active').length;
+        html += `
+          <button onclick="selectGlobalProfile('${p.id}')" class="profile-pill ${isActive ? 'active' : ''} whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full" style="background:${p.color || '#64748b'}"></span>
+            ${escapeHtml(p.name)}
+            <span class="opacity-70 text-[10px]">(${count})</span>
+          </button>
+        `;
+      }
+      bar.innerHTML = html;
+
+      const badge = document.getElementById('activeViewBadge');
+      if (allActive) {
+        badge.textContent = `Viewing: Consolidated — ${state.profiles.length} Profile${state.profiles.length === 1 ? '' : 's'}`;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200';
+      } else {
+        const prof = getProfileById(state.ui.selectedProfileId);
+        badge.textContent = `Viewing: Individual — ${prof ? prof.name : 'Unknown'}`;
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+      }
+    }
+
+    // =========================================================================
+    // DATE & FORMATTING HELPERS
+    // =========================================================================
+    function formatINR(num, showDecimals = false) {
+      const val = Number(num) || 0;
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: showDecimals ? 2 : 0,
+        maximumFractionDigits: showDecimals ? 2 : 0
+      }).format(val);
+    }
+
+    function formatCompactINR(num) {
+      const abs = Math.abs(num);
+      const sign = num < 0 ? '-' : '';
+      if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
+      if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(2)} L`;
+      if (abs >= 1e3) return `${sign}₹${(abs / 1e3).toFixed(1)}K`;
+      return formatINR(num);
+    }
+
+    function parseISO(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateShort(dateStr) {
+      if (!dateStr) return '-';
+      const d = parseISO(dateStr);
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function addMonths(date, months) {
+      const d = new Date(date.getTime());
+      const targetMonth = d.getMonth() + months;
+      d.setMonth(targetMonth);
+      if (d.getMonth() !== ((targetMonth % 12) + 12) % 12) d.setDate(0);
+      return d;
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date.getTime());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function daysBetween(d1, d2) {
+      return Math.max(0, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
+    }
+
+    function computeMaturityDate(startStr, val, unit) {
+      if (!startStr || !val) return '';
+      const d = parseISO(startStr);
+      const n = Number(val);
+      if (unit === 'days') return toISO(addDays(d, n));
+      if (unit === 'months') return toISO(addMonths(d, n));
+      if (unit === 'years') return toISO(addMonths(d, n * 12));
+      return startStr;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // PERSISTENCE
+    // =========================================================================
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.profiles = Array.isArray(parsed.profiles) && parsed.profiles.length
+            ? parsed.profiles
+            : JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+          state.fds = Array.isArray(parsed.fds) ? parsed.fds : [];
+          state.settings = { ...state.settings, ...(parsed.settings || {}) };
+        } else {
+          state.profiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+          state.fds = JSON.parse(JSON.stringify(SAMPLE_FDS));
+          saveData();
+        }
+      } catch (e) {
+        state.profiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+        state.fds = JSON.parse(JSON.stringify(SAMPLE_FDS));
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          profiles: state.profiles,
+          fds: state.fds,
+          settings: state.settings
+        }));
+      } catch (e) {
+        showToast('Could not save to localStorage');
+      }
+    }
+
+    // =========================================================================
+    // DETERMINISTIC CALCULATION ENGINE
+    // =========================================================================
+    function getNextIndianQuarterEnd(date) {
+      const y = date.getFullYear();
+      const m = date.getMonth(); // 0=Jan ... 11=Dec
+      if (m < 2 || (m === 2 && date.getDate() < 31)) return new Date(y, 2, 31); // 31 Mar
+      if (m < 5 || (m === 5 && date.getDate() < 30)) return new Date(y, 5, 30); // 30 Jun
+      if (m < 8 || (m === 8 && date.getDate() < 30)) return new Date(y, 8, 30); // 30 Sep
+      if (m < 11 || (m === 11 && date.getDate() < 31)) return new Date(y, 11, 31); // 31 Dec
+      return new Date(y + 1, 2, 31); // Next 31 Mar
+    }
+
+    function compoundInterestAmount(principal, annualRatePct, days, compoundingFreq) {
+      const r = annualRatePct / 100;
+      const t = days / 365;
+      if (t <= 0) return 0;
+      if (compoundingFreq === 'simple') return principal * r * t;
+      const n = compoundingFreq === 'monthly' ? 12 : compoundingFreq === 'yearly' ? 1 : 4;
+      return principal * (Math.pow(1 + r / n, n * t) - 1);
+    }
+
+    function effectiveTdsFlag(fd, useWhatIf = false) {
+      if (useWhatIf && Object.prototype.hasOwnProperty.call(state.whatIfOverrides, fd.id)) {
+        return state.whatIfOverrides[fd.id];
+      }
+      return Boolean(fd.tdsApplicable);
+    }
+
+    function generateFDEvents(fd, useWhatIf = false) {
+      const events = [];
+      const start = parseISO(fd.startDate);
+      const maturity = parseISO(fd.maturityDate || computeMaturityDate(fd.startDate, fd.tenureValue, fd.tenureUnit));
+      if (maturity <= start) return events;
+
+      const P = Number(fd.principal) || 0;
+      const rate = Number(fd.interestRate) || 0;
+      const tdsApplicable = effectiveTdsFlag(fd, useWhatIf);
+      const tdsRate = Number(fd.tdsRate ?? state.settings.defaultTdsRate) || 0;
+      const tdsMult = tdsApplicable ? tdsRate / 100 : 0;
+
+      if (fd.payoutType === 'cumulative_at_maturity') {
+        const totalDays = daysBetween(start, maturity);
+        const totalInterest = compoundInterestAmount(P, rate, totalDays, fd.compoundingFrequency);
+        const mode = state.settings.cumulativeTdsMode;
+
+        // Build accrual checkpoints aligned to Indian quarter-ends (31 Mar, 30 Jun, 30 Sep, 31 Dec)
+        // or 31 Mar for yearly payout/end mode
+        const checkpoints = [];
+        let cursor = new Date(start.getTime());
+        let accruedSoFar = 0;
+
+        while (true) {
+          let next;
+          if (mode === 'at_payout') {
+            const y = cursor.getFullYear();
+            next = (cursor.getMonth() < 2 || (cursor.getMonth() === 2 && cursor.getDate() < 31))
+              ? new Date(y, 2, 31)
+              : new Date(y + 1, 2, 31);
+          } else {
+            next = getNextIndianQuarterEnd(cursor);
+          }
+          if (next >= maturity) break;
+          const elapsed = daysBetween(start, next);
+          const totalToDate = compoundInterestAmount(P, rate, elapsed, fd.compoundingFrequency);
+          const periodAccrual = Math.max(0, totalToDate - accruedSoFar);
+          accruedSoFar = totalToDate;
+          checkpoints.push({ date: toISO(next), accrual: periodAccrual, closingBal: P + totalToDate });
+          cursor = next;
+        }
+
+        const finalAccrual = Math.max(0, totalInterest - accruedSoFar);
+        checkpoints.push({ date: toISO(maturity), accrual: finalAccrual, closingBal: P + totalInterest });
+
+        checkpoints.forEach((cp, idx) => {
+          const isLast = idx === checkpoints.length - 1;
+          const tdsOnCheckpoint = (mode === 'at_maturity' ? (isLast ? totalInterest * tdsMult : 0) : cp.accrual * tdsMult);
+          const netReinvested = Math.max(0, cp.accrual - tdsOnCheckpoint);
+
+          if (cp.accrual > 0 || tdsOnCheckpoint > 0) {
+            events.push({
+              fdId: fd.id, holderId: fd.holderId,
+              bankName: fd.bankName, fdReference: fd.fdReference,
+              date: cp.date,
+              type: mode === 'at_maturity' && !isLast ? 'accrual' : (tdsOnCheckpoint > 0 && !isLast ? 'accrual' : 'reinvested_net'),
+              grossAmount: cp.accrual,
+              accruedInterest: cp.accrual,
+              tdsAmount: tdsOnCheckpoint,
+              netCashPayout: 0,
+              netReinvested: isLast ? 0 : netReinvested,
+              closingBalance: cp.closingBal,
+              netCashFlow: isLast ? 0 : -tdsOnCheckpoint
+            });
+          }
+
+          if (isLast) {
+            const totalTds = totalInterest * tdsMult;
+            const maturityCash = P + totalInterest - totalTds;
+            events.push({
+              fdId: fd.id, holderId: fd.holderId,
+              bankName: fd.bankName, fdReference: fd.fdReference,
+              date: toISO(maturity), type: 'maturity',
+              grossAmount: P + totalInterest,
+              interestComponent: totalInterest,
+              principalComponent: P,
+              tdsAmount: 0, // already accounted on cumulative accrual/maturity TDS line to avoid double counting
+              netCashPayout: maturityCash,
+              netReinvested: 0,
+              closingBalance: 0,
+              netCashFlow: maturityCash
+            });
+          }
+        });
+      } else {
+        const stepMonths =
+          fd.payoutType === 'monthly' ? 1 :
+          fd.payoutType === 'quarterly' ? 3 :
+          fd.payoutType === 'half_yearly' ? 6 : 12;
+
+        let cursor = new Date(start.getTime());
+        while (cursor < maturity) {
+          let next;
+          if (fd.payoutType === 'quarterly') {
+            next = getNextIndianQuarterEnd(cursor);
+          } else {
+            next = addMonths(cursor, stepMonths);
+          }
+          const isFinal = next >= maturity;
+          if (isFinal) next = maturity;
+
+          const periodDays = daysBetween(cursor, next);
+          const periodInterest = P * (rate / 100) * (periodDays / 365);
+          const tds = periodInterest * tdsMult;
+          const payoutNet = periodInterest - tds;
+
+          events.push({
+            fdId: fd.id, holderId: fd.holderId,
+            bankName: fd.bankName, fdReference: fd.fdReference,
+            date: toISO(next), type: 'payout',
+            grossAmount: periodInterest,
+            accruedInterest: periodInterest,
+            interestComponent: periodInterest,
+            principalComponent: 0,
+            tdsAmount: tds,
+            netCashPayout: payoutNet,
+            netReinvested: 0,
+            closingBalance: P,
+            netCashFlow: payoutNet
+          });
+
+          if (isFinal) {
+            events.push({
+              fdId: fd.id, holderId: fd.holderId,
+              bankName: fd.bankName, fdReference: fd.fdReference,
+              date: toISO(maturity), type: 'maturity',
+              grossAmount: P,
+              accruedInterest: 0,
+              interestComponent: 0,
+              principalComponent: P,
+              tdsAmount: 0,
+              netCashPayout: P,
+              netReinvested: 0,
+              closingBalance: 0,
+              netCashFlow: P
+            });
+          }
+          cursor = next;
+        }
+      }
+      return events;
+    }
+
+    function getScopedEvents(useWhatIf = false) {
+      let all = [];
+      for (const fd of getScopedFDs()) {
+        if (fd.status === 'closed_early') continue;
+        all = all.concat(generateFDEvents(fd, useWhatIf));
+      }
+      return all.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function getQuarterLabelAndBounds(date, system) {
+      const y = date.getFullYear();
+      const m = date.getMonth();
+      if (system === 'FY') {
+        if (m >= 3 && m <= 5) return { key: `FY${y}-${(y+1)%100}-Q1`, label: `Q1 FY${String(y+1).slice(-2)}`, start: `${y}-04-01`, end: `${y}-06-30`, q: 0, fyStart: y };
+        if (m >= 6 && m <= 8) return { key: `FY${y}-${(y+1)%100}-Q2`, label: `Q2 FY${String(y+1).slice(-2)}`, start: `${y}-07-01`, end: `${y}-09-30`, q: 1, fyStart: y };
+        if (m >= 9 && m <= 11) return { key: `FY${y}-${(y+1)%100}-Q3`, label: `Q3 FY${String(y+1).slice(-2)}`, start: `${y}-10-01`, end: `${y}-12-31`, q: 2, fyStart: y };
+        return { key: `FY${y-1}-${y%100}-Q4`, label: `Q4 FY${String(y).slice(-2)}`, start: `${y}-01-01`, end: `${y}-03-31`, q: 3, fyStart: y - 1 };
+      } else {
+        const q = Math.floor(m / 3);
+        const startM = String(q * 3 + 1).padStart(2, '0');
+        const endM = String(q * 3 + 3).padStart(2, '0');
+        const lastDay = new Date(y, q * 3 + 3, 0).getDate();
+        return { key: `CY${y}-Q${q+1}`, label: `Q${q+1} ${y}`, start: `${y}-${startM}-01`, end: `${y}-${endM}-${lastDay}`, q, fyStart: y };
+      }
+    }
+
+    // =========================================================================
+    // PRESETS & RANGE HANDLING
+    // =========================================================================
+    function applyPreset(preset) {
+      state.ui.preset = preset;
+      const now = new Date();
+      const sys = state.settings.quarterSystem;
+      const currQ = getQuarterLabelAndBounds(now, sys);
+
+      if (preset === 'this_quarter') {
+        state.ui.rangeStart = currQ.start;
+        state.ui.rangeEnd = currQ.end;
+      } else if (preset === 'next_quarter') {
+        const nextStart = addDays(parseISO(currQ.end), 1);
+        const nextQ = getQuarterLabelAndBounds(nextStart, sys);
+        state.ui.rangeStart = nextQ.start;
+        state.ui.rangeEnd = nextQ.end;
+      } else if (preset === 'current_fy') {
+        if (sys === 'FY') {
+          const y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+          state.ui.rangeStart = `${y}-04-01`;
+          state.ui.rangeEnd = `${y + 1}-03-31`;
+        } else {
+          const y = now.getFullYear();
+          state.ui.rangeStart = `${y}-01-01`;
+          state.ui.rangeEnd = `${y}-12-31`;
+        }
+      } else if (preset === 'next_5_fy') {
+        const y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+        state.ui.rangeStart = `${y}-04-01`;
+        state.ui.rangeEnd = `${y + 5}-03-31`;
+      } else if (preset === 'next_6m') {
+        state.ui.rangeStart = toISO(now);
+        state.ui.rangeEnd = toISO(addMonths(now, 6));
+      }
+
+      document.getElementById('rangeStart').value = state.ui.rangeStart;
+      document.getElementById('rangeEnd').value = state.ui.rangeEnd;
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === preset);
+      });
+
+      renderOverview();
+    }
+
+    function onCustomDateChange() {
+      const s = document.getElementById('rangeStart').value;
+      const e = document.getElementById('rangeEnd').value;
+      if (!s || !e) return;
+      state.ui.preset = 'custom';
+      state.ui.rangeStart = s;
+      state.ui.rangeEnd = e;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === 'custom');
+      });
+      renderOverview();
+    }
+
+    function setChartGranularity(gran) {
+      state.ui.chartGranularity = gran;
+      document.getElementById('chartMonthlyBtn').className = gran === 'monthly'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('chartQuarterlyBtn').className = gran === 'quarterly'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      renderOverview();
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      const validTab = tab === 'tds' ? 'overview' : tab;
+      state.ui.activeTab = validTab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === validTab));
+      ['overview', 'register', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== validTab);
+      });
+      refreshCurrentTab();
+    }
+
+    function refreshCurrentTab() {
+      if (state.ui.activeTab === 'overview') renderOverview();
+      if (state.ui.activeTab === 'register') renderRegister();
+      if (state.ui.activeTab === 'settings') renderSettings();
+    }
+
+    // =========================================================================
+    // RENDER: TAB 1 — OVERVIEW & PERIOD INSPECTOR
+    // =========================================================================
+    function summarizeWindowMetrics(scopedFDs, allEvents, startISO, endISO) {
+      const winEvents = allEvents.filter(e => e.date >= startISO && e.date <= endISO);
+      const netTaxableInterest = winEvents.reduce((s, e) => {
+        if (e.type === 'maturity') return s + (e.interestComponent || 0);
+        return s + (e.accruedInterest ?? e.grossAmount ?? 0);
+      }, 0);
+      const tds = winEvents.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+      const maturingFDs = scopedFDs.filter(f => f.status !== 'closed_early' && f.maturityDate >= startISO && f.maturityDate <= endISO);
+      const maturityAmount = maturingFDs.reduce((s, f) => {
+        const evs = generateFDEvents(f, false);
+        const matEv = evs.find(e => e.type === 'maturity');
+        return s + (matEv ? (matEv.grossAmount || Number(f.principal || 0)) : Number(f.principal || 0));
+      }, 0);
+      return { netTaxableInterest, tds, maturityAmount, maturingCount: maturingFDs.length };
+    }
+
+    function renderOverview() {
+      const scopedFDs = getScopedFDs();
+      const allEvents = getScopedEvents(false);
+      const now = new Date();
+
+      const activeFDs = scopedFDs.filter(f => f.status === 'active');
+      const activePrincipal = activeFDs.reduce((s, f) => s + Number(f.principal || 0), 0);
+
+      const baseFY = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      const currFYStart = `${baseFY}-04-01`;
+      const currFYEnd = `${baseFY + 1}-03-31`;
+
+      const currFY = summarizeWindowMetrics(scopedFDs, allEvents, currFYStart, currFYEnd);
+
+      const next5Rows = [];
+      let next5IntTotal = 0, next5TdsTotal = 0, next5MatTotal = 0, next5MatCount = 0;
+      for (let i = 1; i <= 5; i++) {
+        const y = baseFY + i;
+        const m = summarizeWindowMetrics(scopedFDs, allEvents, `${y}-04-01`, `${y + 1}-03-31`);
+        next5IntTotal += m.netTaxableInterest;
+        next5TdsTotal += m.tds;
+        next5MatTotal += m.maturityAmount;
+        next5MatCount += m.maturingCount;
+        next5Rows.push({ fyLabel: `FY ${y}-${String(y + 1).slice(-2)}`, ...m });
+      }
+
+      document.getElementById('topKpiStrip').innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Current FY (${baseFY}-${String(baseFY + 1).slice(-2)})</p>
+                <p class="text-xs text-slate-500 mt-0.5">Active Principal: <strong class="text-slate-800 tabular-nums">${formatCompactINR(activePrincipal)}</strong> (${activeFDs.length} FDs)</p>
+              </div>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Apr–Mar</span>
+            </div>
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between rounded-xl bg-emerald-50/70 border border-emerald-100 px-3 py-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Net Taxable Interest</span>
+                <span class="text-sm sm:text-base font-extrabold text-emerald-700 tabular-nums">${formatINR(currFY.netTaxableInterest)}</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-amber-50/70 border border-amber-100 px-3 py-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">TDS</span>
+                <span class="text-sm sm:text-base font-extrabold text-amber-700 tabular-nums">${formatINR(currFY.tds)}</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-800 block">Maturity Receivable</span>
+                  <span class="text-[10px] text-indigo-600/80">${currFY.maturingCount} FD${currFY.maturingCount === 1 ? '' : 's'} maturing</span>
+                </div>
+                <span class="text-sm sm:text-base font-extrabold text-indigo-700 tabular-nums">${formatINR(currFY.maturityAmount)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-700">Next 5 FY — Year-by-Year Summary (FY${baseFY + 1}-${String(baseFY + 6).slice(-2)})</p>
+                <p class="text-xs text-slate-500">Net Taxable Interest Income, TDS &amp; Maturity Amount Receivable per FY</p>
+              </div>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">5 Years</span>
+            </div>
+            <div class="overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="px-4 py-2.5">Financial Year</th>
+                    <th class="px-3 py-2.5 text-right">Net Taxable Interest</th>
+                    <th class="px-3 py-2.5 text-right">TDS</th>
+                    <th class="px-4 py-2.5 text-right">Maturity Receivable</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${next5Rows.map(r => `
+                    <tr class="hover:bg-slate-50 transition">
+                      <td class="px-4 py-2 font-semibold text-slate-900 whitespace-nowrap">${r.fyLabel}</td>
+                      <td class="px-3 py-2 text-right tabular-nums font-semibold text-emerald-700">${formatINR(r.netTaxableInterest)}</td>
+                      <td class="px-3 py-2 text-right tabular-nums font-semibold text-amber-700">${formatINR(r.tds)}</td>
+                      <td class="px-4 py-2 text-right tabular-nums font-bold text-indigo-700">${formatINR(r.maturityAmount)} <span class="text-[10px] font-medium text-slate-400">(${r.maturingCount})</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+                <tfoot class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900 text-xs sm:text-sm">
+                  <tr>
+                    <td class="px-4 py-2.5">5-FY Total</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-emerald-800">${formatINR(next5IntTotal)}</td>
+                    <td class="px-3 py-2.5 text-right tabular-nums text-amber-800">${formatINR(next5TdsTotal)}</td>
+                    <td class="px-4 py-2.5 text-right tabular-nums text-indigo-800">${formatINR(next5MatTotal)} <span class="text-[10px] font-semibold text-slate-500">(${next5MatCount})</span></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Selected Window Analytics
+      const start = state.ui.rangeStart;
+      const end = state.ui.rangeEnd;
+      const days = daysBetween(parseISO(start), parseISO(end)) + 1;
+      document.getElementById('rangeDurationLabel').textContent = `${days} days selected`;
+
+      const winEvents = allEvents.filter(e => e.date >= start && e.date <= end);
+      const winGross = winEvents.reduce((s, e) => s + (e.type === 'maturity' ? (e.interestComponent || 0) : (e.grossAmount || 0)), 0);
+      const winTDS = winEvents.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+      const winLiquidCash = winEvents.reduce((s, e) => s + (e.netCashPayout || 0), 0);
+      const winReinvested = winEvents.reduce((s, e) => s + (e.netReinvested || 0), 0);
+      const winNet = winLiquidCash;
+
+      const maturingInWin = scopedFDs.filter(f => f.status !== 'closed_early' && f.maturityDate >= start && f.maturityDate <= end);
+      const bookedInWin = scopedFDs.filter(f => f.status !== 'closed_early' && f.startDate >= start && f.startDate <= end);
+
+      document.getElementById('periodSummaryCards').innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Cash Flow (Gross / Net)</p>
+          <p class="text-lg font-extrabold text-slate-900 tabular-nums mt-1">${formatCompactINR(winGross)} <span class="text-xs font-semibold text-slate-400">/</span> <span class="text-emerald-700">${formatCompactINR(winNet)}</span></p>
+          <p class="text-xs text-slate-500 mt-1">Reinvested net: ${formatCompactINR(winReinvested)}</p>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">TDS in Period</p>
+          <p class="text-lg font-extrabold text-amber-700 tabular-nums mt-1">${formatINR(winTDS)}</p>
+          <p class="text-xs text-amber-700/80 mt-1">${formatDateShort(start)} → ${formatDateShort(end)}</p>
+        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">FDs Maturing</p>
+          <p class="text-lg font-extrabold text-emerald-700 tabular-nums mt-1">${maturingInWin.length} <span class="text-xs font-semibold">(${formatCompactINR(maturingInWin.reduce((s, f) => s + Number(f.principal || 0), 0))})</span></p>
+          <p class="text-xs text-emerald-700/80 mt-1">Principal maturing in window</p>
+        </div>
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-800">FDs Booked</p>
+          <p class="text-lg font-extrabold text-indigo-700 tabular-nums mt-1">${bookedInWin.length} <span class="text-xs font-semibold">(${formatCompactINR(bookedInWin.reduce((s, f) => s + Number(f.principal || 0), 0))})</span></p>
+          <p class="text-xs text-indigo-700/80 mt-1">Started in selected window</p>
+        </div>
+      `;
+
+      // Next 5 FY breakdown table
+      const next5Box = document.getElementById('next5FyBreakdown');
+      if (state.ui.preset === 'next_5_fy') {
+        next5Box.classList.remove('hidden');
+        const baseFY = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+        const fyRows = [];
+        for (let i = 0; i < 5; i++) {
+          const fyStartYear = baseFY + i;
+          const fyStart = `${fyStartYear}-04-01`;
+          const fyEnd = `${fyStartYear + 1}-03-31`;
+          const fyEvs = allEvents.filter(e => e.date >= fyStart && e.date <= fyEnd);
+          const fyGross = fyEvs.reduce((s, e) => s + (e.type === 'maturity' ? (e.interestComponent || 0) : (e.grossAmount || 0)), 0);
+          const fyTds = fyEvs.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+          const fyNet = fyEvs.reduce((s, e) => s + (e.netCashPayout || 0), 0);
+          const fyMat = scopedFDs.filter(f => f.status !== 'closed_early' && f.maturityDate >= fyStart && f.maturityDate <= fyEnd).length;
+          const fyBook = scopedFDs.filter(f => f.status !== 'closed_early' && f.startDate >= fyStart && f.startDate <= fyEnd).length;
+          fyRows.push(`
+            <tr>
+              <td class="px-4 py-2.5 font-semibold text-slate-900">FY ${fyStartYear}-${String(fyStartYear + 1).slice(-2)}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums text-slate-700">${formatINR(fyGross)}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums text-amber-700 font-semibold">${formatINR(fyTds)}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums text-emerald-700 font-bold">${formatINR(fyNet)}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums text-slate-700">${fyMat}</td>
+              <td class="px-4 py-2.5 text-right tabular-nums text-slate-700">${fyBook}</td>
+            </tr>
+          `);
+        }
+        document.getElementById('next5FyBody').innerHTML = fyRows.join('');
+      } else {
+        next5Box.classList.add('hidden');
+      }
+
+      // Events Table with Filter Pills & Totals Strip
+      const typeFilter = state.ui.eventTypeFilter || 'all';
+      const filteredEvents = typeFilter === 'all' ? winEvents : winEvents.filter(e => {
+        if (typeFilter === 'reinvested_net') return (e.netReinvested || 0) > 0 || e.type === 'reinvested_net';
+        return e.type === typeFilter;
+      });
+      document.getElementById('eventsCountLabel').textContent = `Showing ${filteredEvents.length} event${filteredEvents.length === 1 ? '' : 's'} between ${formatDateShort(start)} and ${formatDateShort(end)}`;
+
+      const evGrossSum = filteredEvents.reduce((s, e) => s + (e.grossAmount || 0), 0);
+      const evTdsSum = filteredEvents.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+      const evCashSum = filteredEvents.reduce((s, e) => s + (e.netCashPayout || 0), 0);
+      const evReinvSum = filteredEvents.reduce((s, e) => s + (e.netReinvested || 0), 0);
+
+      document.getElementById('eventsTotalsStrip').innerHTML = `
+        <div class="bg-white rounded-lg border border-slate-200 px-3 py-2">
+          <span class="text-slate-500 block">Gross / Accrued</span>
+          <span class="font-bold text-slate-900 tabular-nums">${formatINR(evGrossSum)}</span>
+        </div>
+        <div class="bg-white rounded-lg border border-amber-200 px-3 py-2">
+          <span class="text-amber-700 block">TDS Deducted</span>
+          <span class="font-bold text-amber-700 tabular-nums">${formatINR(evTdsSum)}</span>
+        </div>
+        <div class="bg-white rounded-lg border border-emerald-200 px-3 py-2">
+          <span class="text-emerald-700 block">Net Cash Payout (Liquid)</span>
+          <span class="font-bold text-emerald-700 tabular-nums">${formatINR(evCashSum)}</span>
+        </div>
+        <div class="bg-white rounded-lg border border-indigo-200 px-3 py-2">
+          <span class="text-indigo-700 block">Net Reinvested (Cumulative)</span>
+          <span class="font-bold text-indigo-700 tabular-nums">${formatINR(evReinvSum)}</span>
+        </div>
+      `;
+
+      const tbody = document.getElementById('eventsTableBody');
+      if (filteredEvents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-5 py-8 text-center text-slate-400 text-sm">No cash-flow, accrual, or TDS events found in this date range for the selected view.</td></tr>`;
+      } else {
+        tbody.innerHTML = filteredEvents.map(ev => {
+          const pName = getProfileName(ev.holderId);
+          const pColor = getProfileColor(ev.holderId);
+          const badge =
+            ev.type === 'maturity' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Maturity</span>` :
+            ev.type === 'payout' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Interest Payout</span>` :
+            ev.type === 'reinvested_net' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Reinvested Net</span>` :
+            `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Accrual &amp; TDS</span>`;
+          return `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="px-5 py-3 text-slate-700 whitespace-nowrap font-medium">${formatDateShort(ev.date)}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background:${pColor}"></span>
+                  ${escapeHtml(pName)}
+                </span>
+              </td>
+              <td class="px-4 py-3">
+                <div class="font-semibold text-slate-900">${escapeHtml(ev.bankName)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(ev.fdReference || 'Fixed Deposit')}</div>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">${badge}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-700">${formatINR(ev.grossAmount)}</td>
+              <td class="px-4 py-3 text-right tabular-nums ${ev.tdsAmount > 0 ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${ev.tdsAmount > 0 ? formatINR(ev.tdsAmount) : '—'}</td>
+              <td class="px-4 py-3 text-right tabular-nums font-bold text-emerald-700">${(ev.netCashPayout || 0) > 0 ? formatINR(ev.netCashPayout) : '—'}</td>
+              <td class="px-5 py-3 text-right tabular-nums font-semibold text-indigo-700">${(ev.netReinvested || 0) > 0 ? formatINR(ev.netReinvested) : '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Member-wise Exposure Chart (only in Consolidated Mode)
+      const isConsolidated = state.ui.selectedProfileId === 'all';
+      document.getElementById('memberExposureCard').classList.toggle('hidden', !isConsolidated);
+      if (isConsolidated) renderMemberChart();
+
+      // Other Charts & Timeline
+      renderCashFlowChart(winEvents);
+      renderBankChart(activeFDs);
+    }
+
+    function setEventTypeFilter(filter) {
+      state.ui.eventTypeFilter = filter;
+      document.querySelectorAll('.ev-pill').forEach(btn => {
+        const active = btn.dataset.evfilter === filter;
+        btn.className = active
+          ? 'ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'ev-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      renderOverview();
+    }
+
+    function renderMemberChart() {
+      const ctx = document.getElementById('memberChart').getContext('2d');
+      const stats = state.profiles.map(p => {
+        const pFDs = state.fds.filter(f => f.holderId === p.id && f.status === 'active');
+        const principal = pFDs.reduce((s, f) => s + Number(f.principal || 0), 0);
+        const estTds = pFDs.reduce((s, f) => s + (f.tdsApplicable ? Number(f.principal) * (Number(f.interestRate) / 100) * ((Number(f.tdsRate) || 0) / 100) : 0), 0);
+        return { ...p, principal, estTds, count: pFDs.length };
+      });
+
+      if (memberChartInstance) memberChartInstance.destroy();
+      memberChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: stats.map(s => s.name),
+          datasets: [
+            {
+              label: 'Active Principal (₹)',
+              data: stats.map(s => Math.round(s.principal)),
+              backgroundColor: stats.map(s => s.color || '#4f46e5'),
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Est. Annual TDS (₹)',
+              data: stats.map(s => Math.round(s.estTds)),
+              backgroundColor: '#f59e0b',
+              borderRadius: 6,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false } },
+            y: { position: 'left', beginAtZero: true, ticks: { callback: v => formatCompactINR(v) } },
+            y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: v => formatCompactINR(v) } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${formatINR(c.raw)}` } }
+          }
+        }
+      });
+
+      const totalP = stats.reduce((s, x) => s + x.principal, 0) || 1;
+      document.getElementById('memberSummaryList').innerHTML = stats.map(s => `
+        <button onclick="selectGlobalProfile('${s.id}')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 font-semibold text-slate-900">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+              <span class="truncate">${escapeHtml(s.name)}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${s.count} FD${s.count === 1 ? '' : 's'} • Est. TDS ${formatINR(s.estTds)}/yr</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-bold text-slate-900 tabular-nums">${formatCompactINR(s.principal)}</div>
+            <div class="text-[11px] text-slate-500 tabular-nums">${((s.principal / totalP) * 100).toFixed(1)}%</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderCashFlowChart(events) {
+      const ctx = document.getElementById('cashFlowChart').getContext('2d');
+      const gran = state.ui.chartGranularity;
+      const buckets = new Map();
+
+      for (const ev of events) {
+        const d = parseISO(ev.date);
+        let key, label;
+        if (gran === 'monthly') {
+          key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          label = d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+        } else {
+          const qInfo = getQuarterLabelAndBounds(d, state.settings.quarterSystem);
+          key = qInfo.key;
+          label = qInfo.label;
+        }
+        if (!buckets.has(key)) buckets.set(key, { label, net: 0, tds: 0 });
+        const b = buckets.get(key);
+        b.net += Math.max(0, ev.netCashFlow || 0);
+        b.tds += ev.tdsAmount || 0;
+      }
+
+      const sortedKeys = Array.from(buckets.keys()).sort();
+      const labels = sortedKeys.map(k => buckets.get(k).label);
+      const netData = sortedKeys.map(k => Math.round(buckets.get(k).net));
+      const tdsData = sortedKeys.map(k => Math.round(buckets.get(k).tds));
+
+      if (cashFlowChartInstance) cashFlowChartInstance.destroy();
+      cashFlowChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Events'],
+          datasets: [
+            { label: 'Net Cash Flow', data: labels.length ? netData : [0], backgroundColor: '#4f46e5', borderRadius: 6 },
+            { label: 'TDS Deducted', data: labels.length ? tdsData : [0], backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { callback: v => formatCompactINR(v) } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${formatINR(c.raw)}` } }
+          }
+        }
+      });
+    }
+
+    function renderBankChart(activeFDs) {
+      const ctx = document.getElementById('bankChart').getContext('2d');
+      const bankTotals = {};
+      for (const f of activeFDs) {
+        bankTotals[f.bankName] = (bankTotals[f.bankName] || 0) + Number(f.principal || 0);
+      }
+      const entries = Object.entries(bankTotals).sort((a, b) => b[1] - a[1]);
+      const labels = entries.map(e => e[0]);
+      const data = entries.map(e => e[1]);
+      const total = data.reduce((s, v) => s + v, 0);
+
+      if (bankChartInstance) bankChartInstance.destroy();
+      bankChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels.length ? labels : ['No Active FDs'],
+          datasets: [{
+            data: labels.length ? data : [1],
+            backgroundColor: labels.length ? labels.map((_, i) => BANK_COLORS[i % BANK_COLORS.length]) : ['#e2e8f0'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => `${c.label}: ${formatINR(c.raw)}` } }
+          }
+        }
+      });
+
+      const legendEl = document.getElementById('bankLegend');
+      if (!entries.length) {
+        legendEl.innerHTML = `<p class="text-center text-slate-400">Add an FD to see bank exposure</p>`;
+      } else {
+        legendEl.innerHTML = entries.map(([bank, amt], i) => {
+          const pct = total > 0 ? ((amt / total) * 100).toFixed(1) : '0.0';
+          return `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${BANK_COLORS[i % BANK_COLORS.length]}"></span>
+                <span class="truncate text-slate-700 font-medium">${escapeHtml(bank)}</span>
+              </div>
+              <span class="tabular-nums text-slate-600 shrink-0">${formatCompactINR(amt)} <span class="text-slate-400">(${pct}%)</span></span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // RENDER: TAB 2 — FD REGISTER (MERGED WITH QUARTER-WISE FDR SCHEDULE)
+    // =========================================================================
+    function renderRegister() {
+      const scopedFDs = getScopedFDs();
+      const bankFilterEl = document.getElementById('filterBank');
+      const prevBank = bankFilterEl.value;
+      const banks = Array.from(new Set(scopedFDs.map(f => f.bankName))).sort();
+      bankFilterEl.innerHTML = `<option value="all">All Banks</option>` + banks.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      bankFilterEl.value = banks.includes(prevBank) ? prevBank : 'all';
+
+      // Populate FY selector dynamically from earliest FDR start date to latest maturity / current FY + 4
+      const now = new Date();
+      const baseFY = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      const getFYStartYear = (dateStr) => {
+        if (!dateStr) return baseFY;
+        const d = parseISO(dateStr);
+        return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+      };
+
+      const earliestFY = scopedFDs.length
+        ? Math.min(...scopedFDs.map(f => getFYStartYear(f.startDate)))
+        : baseFY - 1;
+      const latestFY = Math.max(
+        baseFY + 4,
+        scopedFDs.length ? Math.max(...scopedFDs.map(f => getFYStartYear(f.maturityDate || f.startDate))) : baseFY + 4
+      );
+
+      const fyYears = [];
+      for (let y = earliestFY; y <= latestFY; y++) fyYears.push(y);
+
+      const selEl = document.getElementById('fdrQuarterFYSelect');
+      if (selEl) {
+        const prevFY = Number(selEl.value);
+        const optionsKey = `${earliestFY}-${latestFY}`;
+        if (selEl.dataset.range !== optionsKey || !selEl.options.length) {
+          selEl.dataset.range = optionsKey;
+          const targetFY = fyYears.includes(prevFY) ? prevFY : (fyYears.includes(baseFY) ? baseFY : earliestFY);
+          selEl.innerHTML = fyYears
+            .map(y => `<option value="${y}" ${y === targetFY ? 'selected' : ''}>FY ${y}-${String(y + 1).slice(-2)}</option>`)
+            .join('');
+        }
+      }
+      const fyYear = Number(selEl?.value) || baseFY;
+      const quarters = getFYQuarters(fyYear);
+      const fyEnd = quarters[3].end;
+
+      const search = document.getElementById('registerSearch').value.trim().toLowerCase();
+      const fBank = bankFilterEl.value;
+      const fTDS = document.getElementById('filterTDS').value;
+      const fStatus = document.getElementById('filterStatus').value;
+
+      const filtered = scopedFDs.filter(f => {
+        if (fBank !== 'all' && f.bankName !== fBank) return false;
+        if (fTDS === 'yes' && !f.tdsApplicable) return false;
+        if (fTDS === 'no' && f.tdsApplicable) return false;
+        if (fStatus !== 'all' && f.status !== fStatus) return false;
+        const pName = getProfileName(f.holderId);
+        if (search && !(`${f.bankName} ${f.fdReference || ''} ${pName}`.toLowerCase().includes(search))) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('registerTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="px-5 py-10 text-center text-slate-400 text-sm">No matching FDs found for the current filter. Click <strong>Add FD</strong> to create one.</td></tr>`;
+        return;
+      }
+
+      const payoutLabels = {
+        cumulative_at_maturity: 'Cumulative',
+        monthly: 'Monthly',
+        quarterly: 'Quarterly',
+        half_yearly: 'Half-Yearly',
+        yearly: 'Yearly'
+      };
+
+      tbody.innerHTML = filtered.map(f => {
+        const pName = getProfileName(f.holderId);
+        const pColor = getProfileColor(f.holderId);
+        const expanded = Boolean(state.ui.expandedFDRs[f.id]);
+        const isCumulative = f.payoutType === 'cumulative_at_maturity';
+        const fdEvents = f.status === 'closed_early' ? [] : generateFDEvents(f, false);
+        const matEv = fdEvents.find(e => e.type === 'maturity');
+        const matGross = matEv ? (matEv.grossAmount || Number(f.principal || 0)) : Number(f.principal || 0);
+        const matNet = matEv ? (matEv.netCashPayout || matGross) : Number(f.principal || 0);
+        const statusBadge =
+          f.status === 'active' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>` :
+          f.status === 'matured' ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Matured</span>` :
+          `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Closed Early</span>`;
+
+        const tdsBadge = f.tdsApplicable
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Yes (${f.tdsRate}%)</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Exempt</span>`;
+
+        let detailRow = '';
+        if (expanded) {
+          const events = fdEvents;
+          let fyAcc = 0, fyTds = 0, fyReinvest = 0, fyPayout = 0;
+          let closingBal = Number(f.principal) || 0;
+
+          const qCards = quarters.map(q => {
+            const qEvs = events.filter(e => e.date >= q.start && e.date <= q.end);
+            const acc = qEvs.reduce((s, e) => s + (e.accruedInterest || 0), 0);
+            const tds = qEvs.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+            const reinv = qEvs.reduce((s, e) => s + (e.netReinvested || 0), 0);
+            const pay = isCumulative ? 0 : qEvs.filter(e => e.type === 'payout').reduce((s, e) => s + (e.netCashPayout || 0), 0);
+            fyAcc += acc;
+            fyTds += tds;
+            fyReinvest += reinv;
+            fyPayout += pay;
+            const lastWithBal = [...qEvs].reverse().find(e => typeof e.closingBalance === 'number' && e.closingBalance > 0);
+            if (lastWithBal && q.end <= fyEnd) closingBal = lastWithBal.closingBalance;
+
+            return `
+              <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1.5 shadow-2xs">
+                <div class="font-bold text-slate-800 text-xs flex items-center justify-between">
+                  <span>${q.label}</span>
+                  <span class="text-[10px] font-medium text-slate-400">FY ${fyYear}-${String(fyYear + 1).slice(-2)}</span>
+                </div>
+                <div class="flex justify-between text-xs"><span class="text-slate-500">Accrual:</span><span class="tabular-nums font-semibold text-slate-800">${formatINR(acc)}</span></div>
+                <div class="flex justify-between text-xs"><span class="text-slate-500">TDS:</span><span class="tabular-nums font-semibold text-amber-700">${formatINR(tds)}</span></div>
+                <div class="flex justify-between text-xs"><span class="text-slate-500">${isCumulative ? 'Net Reinvested:' : 'Cash Payout:'}</span><span class="tabular-nums font-bold ${isCumulative ? 'text-indigo-700' : 'text-emerald-700'}">${formatINR(isCumulative ? reinv : pay)}</span></div>
+              </div>
+            `;
+          }).join('');
+
+          if (f.maturityDate <= fyEnd && f.status !== 'active') closingBal = 0;
+
+          detailRow = `
+            <tr class="bg-indigo-50/40 border-b border-indigo-100">
+              <td colspan="10" class="px-5 py-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                  <div class="font-bold text-slate-900">
+                    Quarter-Wise Schedule — ${escapeHtml(f.bankName)} (${escapeHtml(f.fdReference || 'Fixed Deposit')}) • FY ${fyYear}-${String(fyYear + 1).slice(-2)}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                    <span class="text-slate-700">FY Accrual: <strong class="tabular-nums">${formatINR(fyAcc)}</strong></span>
+                    <span class="text-amber-700">FY TDS: <strong class="tabular-nums">${formatINR(fyTds)}</strong></span>
+                    <span class="text-indigo-700">FY Net Reinvested: <strong class="tabular-nums">${formatINR(fyReinvest)}</strong></span>
+                    <span class="text-emerald-700">FY Cash Payout: <strong class="tabular-nums">${formatINR(fyPayout)}</strong></span>
+                    <span class="text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200">Est. Closing Bal: <strong class="tabular-nums">${formatINR(closingBal)}</strong></span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  ${qCards}
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr onclick="toggleFDRAccordion('${f.id}')" class="cursor-pointer hover:bg-slate-50 transition ${expanded ? 'bg-indigo-50/20' : ''}">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full" style="background:${pColor}"></span>
+                ${escapeHtml(pName)}
+              </span>
+            </td>
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-1.5 font-semibold text-slate-900">
+                <span>${escapeHtml(f.bankName)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">${expanded ? '−' : '+'}</span>
+              </div>
+              <div class="text-xs text-slate-500">${escapeHtml(f.fdReference || '—')}</div>
+            </td>
+            <td class="px-4 py-3.5 text-right font-bold tabular-nums text-slate-900">${formatINR(f.principal)}</td>
+            <td class="px-4 py-3.5 text-right tabular-nums text-slate-700">${Number(f.interestRate).toFixed(2)}%</td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
+              <div class="font-semibold text-slate-800">${payoutLabels[f.payoutType] || f.payoutType}</div>
+              <div class="text-[10px] text-slate-400 capitalize">${f.compoundingFrequency || 'quarterly'} comp.</div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
+              <div>${formatDateShort(f.startDate)}</div>
+              <div class="font-semibold text-slate-800">→ ${formatDateShort(f.maturityDate)}</div>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+              <div class="font-bold text-indigo-700">${f.status === 'closed_early' ? '—' : formatINR(matNet)}</div>
+              ${isCumulative && f.tdsApplicable && f.status !== 'closed_early' ? `<div class="text-[10px] text-slate-400">Gross: ${formatINR(matGross)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3">
+              ${tdsBadge}
+              ${f.tdsSectionRuleNote ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(f.tdsSectionRuleNote)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3.5">${statusBadge}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
+              <button onclick="openFDModal('${f.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-600 transition">Edit</button>
+              <button onclick="duplicateFD('${f.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 transition">Copy</button>
+              <button onclick="confirmDeleteFD('${f.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600 transition">Delete</button>
+            </td>
+          </tr>
+          ${detailRow}
+        `;
+      }).join('');
+    }
+
+    function getFYQuarters(fyStartYear) {
+      return [
+        { q: 'Q1', label: 'Q1 (Apr–Jun)', start: `${fyStartYear}-04-01`, end: `${fyStartYear}-06-30` },
+        { q: 'Q2', label: 'Q2 (Jul–Sep)', start: `${fyStartYear}-07-01`, end: `${fyStartYear}-09-30` },
+        { q: 'Q3', label: 'Q3 (Oct–Dec)', start: `${fyStartYear}-10-01`, end: `${fyStartYear}-12-31` },
+        { q: 'Q4', label: 'Q4 (Jan–Mar)', start: `${fyStartYear + 1}-01-01`, end: `${fyStartYear + 1}-03-31` }
+      ];
+    }
+
+    function renderFDRQuarterMatrix(fdList = null) {
+      const now = new Date();
+      const baseFY = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      const selEl = document.getElementById('fdrQuarterFYSelect');
+      if (!selEl.options.length) {
+        selEl.innerHTML = [baseFY - 1, baseFY, baseFY + 1, baseFY + 2, baseFY + 3, baseFY + 4]
+          .map(y => `<option value="${y}" ${y === baseFY ? 'selected' : ''}>FY ${y}-${String(y + 1).slice(-2)}</option>`)
+          .join('');
+      }
+      const fyYear = Number(selEl.value) || baseFY;
+      const quarters = getFYQuarters(fyYear);
+      const fyEnd = quarters[3].end;
+
+      const list = fdList || getScopedFDs().filter(f => f.status !== 'closed_early');
+      const tbody = document.getElementById('fdrQuarterMatrixBody');
+      const tfoot = document.getElementById('fdrQuarterMatrixFoot');
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-5 py-8 text-center text-slate-400">No FDRs match the current profile/filters.</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      const totals = { qAccrual: [0, 0, 0, 0], qTds: [0, 0, 0, 0], reinvest: 0, payout: 0, closing: 0 };
+
+      const htmlRows = list.map(fd => {
+        const events = fd.status === 'closed_early' ? [] : generateFDEvents(fd, false);
+        const isCumulative = fd.payoutType === 'cumulative_at_maturity';
+        let fyReinvest = 0;
+        let fyPayout = 0;
+        let closingBal = Number(fd.principal) || 0;
+
+        const qCells = quarters.map((q, idx) => {
+          const qEvs = events.filter(e => e.date >= q.start && e.date <= q.end);
+          const acc = qEvs.reduce((s, e) => s + (e.accruedInterest || 0), 0);
+          const tds = qEvs.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+          const reinv = qEvs.reduce((s, e) => s + (e.netReinvested || 0), 0);
+          const pay = qEvs.reduce((s, e) => s + (e.netCashPayout || 0), 0);
+
+          totals.qAccrual[idx] += acc;
+          totals.qTds[idx] += tds;
+          fyReinvest += reinv;
+          if (!isCumulative) fyPayout += pay;
+
+          const lastWithBal = [...qEvs].reverse().find(e => typeof e.closingBalance === 'number' && e.closingBalance > 0);
+          if (lastWithBal && q.end <= fyEnd) closingBal = lastWithBal.closingBalance;
+
+          return `
+            <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap">
+              <div class="font-semibold text-slate-800">${acc > 0 ? formatCompactINR(acc) : '—'}</div>
+              <div class="text-[11px] ${tds > 0 ? 'text-amber-600 font-medium' : 'text-slate-400'}">TDS: ${tds > 0 ? formatCompactINR(tds) : '₹0'}</div>
+            </td>
+          `;
+        }).join('');
+
+        if (fd.maturityDate <= fyEnd && fd.status !== 'active') closingBal = 0;
+        totals.reinvest += fyReinvest;
+        totals.payout += fyPayout;
+        totals.closing += closingBal;
+
+        const expanded = Boolean(state.ui.expandedFDRs[fd.id]);
+        const detailDrawer = expanded ? `
+          <tr class="bg-indigo-50/30">
+            <td colspan="8" class="px-5 py-3">
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                ${quarters.map(q => {
+                  const qEvs = events.filter(e => e.date >= q.start && e.date <= q.end);
+                  const acc = qEvs.reduce((s, e) => s + (e.accruedInterest || 0), 0);
+                  const tds = qEvs.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+                  const reinv = qEvs.reduce((s, e) => s + (e.netReinvested || 0), 0);
+                  const pay = qEvs.filter(e => e.type === 'payout').reduce((s, e) => s + (e.netCashPayout || 0), 0);
+                  return `
+                    <div class="bg-white rounded-lg border border-slate-200 p-2.5 space-y-1">
+                      <div class="font-bold text-slate-800">${q.label}</div>
+                      <div class="flex justify-between"><span class="text-slate-500">Accrual:</span><span class="tabular-nums font-medium">${formatINR(acc)}</span></div>
+                      <div class="flex justify-between"><span class="text-slate-500">TDS:</span><span class="tabular-nums text-amber-700 font-medium">${formatINR(tds)}</span></div>
+                      <div class="flex justify-between"><span class="text-slate-500">${isCumulative ? 'Net Reinvested:' : 'Cash Payout:'}</span><span class="tabular-nums text-indigo-700 font-semibold">${formatINR(isCumulative ? reinv : pay)}</span></div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </td>
+          </tr>
+        ` : '';
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3">
+              <button type="button" onclick="toggleFDRAccordion('${fd.id}')" class="text-left group">
+                <div class="flex items-center gap-1.5 font-semibold text-slate-900 group-hover:text-indigo-700">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${getProfileColor(fd.holderId)}"></span>
+                  <span>${escapeHtml(fd.bankName)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${expanded ? '−' : '+'}</span>
+                </div>
+                <div class="text-xs text-slate-500">${escapeHtml(getProfileName(fd.holderId))} • ${escapeHtml(fd.fdReference || (isCumulative ? 'Cumulative' : 'Payout'))}</div>
+              </button>
+            </td>
+            ${qCells}
+            <td class="px-3 py-3 text-right tabular-nums font-semibold text-indigo-700">${fyReinvest > 0 ? formatINR(fyReinvest) : '—'}</td>
+            <td class="px-3 py-3 text-right tabular-nums font-semibold text-emerald-700">${fyPayout > 0 ? formatINR(fyPayout) : '—'}</td>
+            <td class="px-4 py-3 text-right tabular-nums font-bold text-slate-900">${formatINR(closingBal)}</td>
+          </tr>
+          ${detailDrawer}
+        `;
+      });
+
+      tbody.innerHTML = htmlRows.join('');
+      tfoot.innerHTML = `
+        <tr>
+          <td class="px-4 py-3">Total (All Shown FDRs)</td>
+          ${quarters.map((_, i) => `
+            <td class="px-3 py-3 text-right tabular-nums">
+              <div>${formatCompactINR(totals.qAccrual[i])}</div>
+              <div class="text-[11px] text-amber-700">TDS ${formatCompactINR(totals.qTds[i])}</div>
+            </td>
+          `).join('')}
+          <td class="px-3 py-3 text-right tabular-nums text-indigo-700">${formatINR(totals.reinvest)}</td>
+          <td class="px-3 py-3 text-right tabular-nums text-emerald-700">${formatINR(totals.payout)}</td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-900">${formatINR(totals.closing)}</td>
+        </tr>
+      `;
+    }
+
+    function toggleFDRAccordion(fdId) {
+      state.ui.expandedFDRs[fdId] = !state.ui.expandedFDRs[fdId];
+      renderRegister();
+    }
+
+    function toggleAllFDRAccordions(expand) {
+      const fds = getScopedFDs();
+      fds.forEach(f => { state.ui.expandedFDRs[f.id] = expand; });
+      renderRegister();
+    }
+
+    function exportQuarterMatrixCSV() {
+      const selEl = document.getElementById('fdrQuarterFYSelect');
+      const fyYear = Number(selEl.value) || (new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1);
+      const quarters = getFYQuarters(fyYear);
+      const fds = getScopedFDs().filter(f => f.status !== 'closed_early');
+
+      const headers = [
+        'Holder', 'Bank', 'Reference', 'PayoutType',
+        ...quarters.flatMap(q => [`${q.q} Accrual`, `${q.q} TDS`, `${q.q} NetReinvested`, `${q.q} Payout`]),
+        'FY Net Reinvested', 'FY Cash Payout'
+      ];
+
+      const rows = fds.map(fd => {
+        const events = generateFDEvents(fd, false);
+        const isCumulative = fd.payoutType === 'cumulative_at_maturity';
+        let fyReinv = 0;
+        let fyPay = 0;
+        const qCols = quarters.flatMap(q => {
+          const qEvs = events.filter(e => e.date >= q.start && e.date <= q.end);
+          const acc = qEvs.reduce((s, e) => s + (e.accruedInterest || 0), 0);
+          const tds = qEvs.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+          const reinv = qEvs.reduce((s, e) => s + (e.netReinvested || 0), 0);
+          const pay = isCumulative ? 0 : qEvs.filter(e => e.type === 'payout').reduce((s, e) => s + (e.netCashPayout || 0), 0);
+          fyReinv += reinv;
+          fyPay += pay;
+          return [acc.toFixed(2), tds.toFixed(2), reinv.toFixed(2), pay.toFixed(2)];
+        });
+        return [
+          `"${getProfileName(fd.holderId).replace(/"/g, '""')}"`,
+          `"${(fd.bankName || '').replace(/"/g, '""')}"`,
+          `"${(fd.fdReference || '').replace(/"/g, '""')}"`,
+          fd.payoutType,
+          ...qCols,
+          fyReinv.toFixed(2),
+          fyPay.toFixed(2)
+        ].join(',');
+      });
+
+      downloadBlob([headers.join(','), ...rows].join('\n'), `fdr-quarter-matrix-FY${fyYear}-${toISO(new Date())}.csv`, 'text/csv');
+      showToast('Quarter-wise FDR matrix CSV exported');
+    }
+
+    // =========================================================================
+    // RENDER: TAB 3 — TDS PLANNER & WHAT-IF SIMULATOR
+    // =========================================================================
+    function renderTDSPlanner() {
+      const sys = state.settings.quarterSystem;
+      const yearSelect = document.getElementById('tdsYearSelect');
+      const now = new Date();
+      const baseYear = sys === 'FY' ? (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1) : now.getFullYear();
+
+      if (!yearSelect.options.length || yearSelect.dataset.sys !== sys) {
+        yearSelect.dataset.sys = sys;
+        yearSelect.innerHTML = [baseYear - 1, baseYear, baseYear + 1, baseYear + 2].map(y => {
+          const label = sys === 'FY' ? `FY ${y}-${String(y + 1).slice(-2)} (Apr–Mar)` : `Calendar Year ${y}`;
+          return `<option value="${y}" ${y === baseYear ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+      }
+
+      const selYear = Number(yearSelect.value);
+      const quarters = sys === 'FY' ? [
+        { label: `Q1 (Apr–Jun)`, start: `${selYear}-04-01`, end: `${selYear}-06-30` },
+        { label: `Q2 (Jul–Sep)`, start: `${selYear}-07-01`, end: `${selYear}-09-30` },
+        { label: `Q3 (Oct–Dec)`, start: `${selYear}-10-01`, end: `${selYear}-12-31` },
+        { label: `Q4 (Jan–Mar)`, start: `${selYear + 1}-01-01`, end: `${selYear + 1}-03-31` }
+      ] : [
+        { label: `Q1 (Jan–Mar)`, start: `${selYear}-01-01`, end: `${selYear}-03-31` },
+        { label: `Q2 (Apr–Jun)`, start: `${selYear}-04-01`, end: `${selYear}-06-30` },
+        { label: `Q3 (Jul–Sep)`, start: `${selYear}-07-01`, end: `${selYear}-09-30` },
+        { label: `Q4 (Oct–Dec)`, start: `${selYear}-10-01`, end: `${selYear}-12-31` }
+      ];
+
+      const yrStart = quarters[0].start;
+      const yrEnd = quarters[3].end;
+
+      const baseEvents = getScopedEvents(false).filter(e => e.date >= yrStart && e.date <= yrEnd);
+      const simEvents = getScopedEvents(true).filter(e => e.date >= yrStart && e.date <= yrEnd);
+
+      const baseTdsTotal = baseEvents.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+      const simTdsTotal = simEvents.reduce((s, e) => s + (e.tdsAmount || 0), 0);
+      const tdsDelta = simTdsTotal - baseTdsTotal;
+
+      document.getElementById('whatIfMetrics').innerHTML = `
+        <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-200">Saved Plan TDS</p>
+          <p class="text-xl font-bold tabular-nums mt-1">${formatINR(baseTdsTotal)}</p>
+        </div>
+        <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-200">Simulated TDS</p>
+          <p class="text-xl font-bold tabular-nums mt-1">${formatINR(simTdsTotal)}</p>
+        </div>
+        <div class="rounded-xl bg-white/10 border border-white/10 p-3.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-200">Net Cash-Flow Impact</p>
+          <p class="text-xl font-bold tabular-nums mt-1 ${tdsDelta < 0 ? 'text-emerald-300' : tdsDelta > 0 ? 'text-amber-300' : 'text-white'}">
+            ${tdsDelta === 0 ? '₹0 (No change)' : (tdsDelta < 0 ? `+${formatINR(Math.abs(tdsDelta))} saved` : `-${formatINR(tdsDelta)} extra TDS`)}
+          </p>
+        </div>
+      `;
+
+      document.getElementById('tdsMatrixHead').innerHTML = `
+        <th class="px-5 py-3">FD (Holder • Bank)</th>
+        <th class="px-3 py-3 text-center">What-If TDS</th>
+        ${quarters.map(q => `<th class="px-3 py-3 text-right">${q.label}</th>`).join('')}
+        <th class="px-5 py-3 text-right">Year Total</th>
+      `;
+
+      const qTotals = [0, 0, 0, 0];
+      const rows = getScopedFDs().filter(f => f.status !== 'closed_early').map(fd => {
+        const isOn = effectiveTdsFlag(fd, true);
+        const fdEvents = simEvents.filter(e => e.fdId === fd.id);
+        let rowSum = 0;
+        const cells = quarters.map((q, idx) => {
+          const sum = fdEvents.filter(e => e.date >= q.start && e.date <= q.end).reduce((s, e) => s + (e.tdsAmount || 0), 0);
+          qTotals[idx] += sum;
+          rowSum += sum;
+          return `<td class="px-3 py-3 text-right tabular-nums ${sum > 0 ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${sum > 0 ? formatINR(sum) : '—'}</td>`;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-5 py-3">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${getProfileColor(fd.holderId)}"></span>
+                <span class="font-semibold text-slate-900">${escapeHtml(fd.bankName)}</span>
+                <span class="text-xs text-slate-400">(${escapeHtml(getProfileName(fd.holderId))})</span>
+              </div>
+              <div class="text-xs text-slate-500">${escapeHtml(fd.fdReference || '—')} • ${fd.tdsRate}% rate</div>
+            </td>
+            <td class="px-3 py-3 text-center">
+              <button onclick="toggleWhatIf('${fd.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${isOn ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-emerald-50 text-emerald-700 border-emerald-300'}">
+                ${isOn ? 'TDS ON' : 'Exempt'}
+              </button>
+            </td>
+            ${cells}
+            <td class="px-5 py-3 text-right tabular-nums font-bold ${rowSum > 0 ? 'text-slate-900' : 'text-slate-300'}">${rowSum > 0 ? formatINR(rowSum) : '—'}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('tdsMatrixBody').innerHTML = rows.length ? rows.join('') : `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">No active FDs available for this view.</td></tr>`;
+      const grandTotal = qTotals.reduce((a, b) => a + b, 0);
+      document.getElementById('tdsMatrixFoot').innerHTML = `
+        <tr>
+          <td colspan="2" class="px-5 py-3">Total Projected TDS</td>
+          ${qTotals.map(t => `<td class="px-3 py-3 text-right tabular-nums text-amber-700">${formatINR(t)}</td>`).join('')}
+          <td class="px-5 py-3 text-right tabular-nums text-amber-800">${formatINR(grandTotal)}</td>
+        </tr>
+      `;
+    }
+
+    function toggleWhatIf(fdId) {
+      const fd = state.fds.find(f => f.id === fdId);
+      if (!fd) return;
+      const current = effectiveTdsFlag(fd, true);
+      state.whatIfOverrides[fdId] = !current;
+      renderTDSPlanner();
+    }
+
+    function resetWhatIf() {
+      state.whatIfOverrides = {};
+      renderTDSPlanner();
+      showToast('Simulator toggles reset to saved FD values');
+    }
+
+    // =========================================================================
+    // RENDER: TAB 4 — SETTINGS
+    // =========================================================================
+    function renderSettings() {
+      document.getElementById('settingDefaultTdsRate').value = state.settings.defaultTdsRate;
+      document.getElementById('settingCumulativeTdsMode').value = state.settings.cumulativeTdsMode;
+
+      const isFY = state.settings.quarterSystem === 'FY';
+      document.getElementById('modeFYBtn').className = isFY
+        ? 'px-3 py-2.5 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-sm font-semibold transition'
+        : 'px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold transition';
+      document.getElementById('modeCYBtn').className = !isFY
+        ? 'px-3 py-2.5 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-sm font-semibold transition'
+        : 'px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold transition';
+
+      document.getElementById('settingsProfilesList').innerHTML = state.profiles.map(p => {
+        const count = state.fds.filter(f => f.holderId === p.id).length;
+        return `
+          <div class="px-4 py-3 flex items-center justify-between gap-2 bg-white">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.color}"></span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(p.name)} ${p.isSenior ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Senior</span>' : ''}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(p.taxNote || 'No tax note')} • ${count} FD${count === 1 ? '' : 's'}</div>
+              </div>
+            </div>
+            <button onclick="openProfilesModal('${p.id}')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Edit</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveSettingsFromUI() {
+      state.settings.defaultTdsRate = Number(document.getElementById('settingDefaultTdsRate').value) || 10;
+      state.settings.cumulativeTdsMode = document.getElementById('settingCumulativeTdsMode').value;
+      saveData();
+      showToast('Settings saved');
+    }
+
+    function setQuarterSystem(sys) {
+      state.settings.quarterSystem = sys;
+      saveData();
+      updateHeaderBadge();
+      renderSettings();
+      applyPreset(state.ui.preset === 'custom' ? 'current_fy' : state.ui.preset);
+      showToast(`Switched to ${sys === 'FY' ? 'Indian FY (Apr–Mar)' : 'Calendar Year (Jan–Dec)'}`);
+    }
+
+    function updateHeaderBadge() {
+      document.getElementById('quarterModeBadge').textContent = state.settings.quarterSystem === 'FY'
+        ? 'Indian FY (Apr–Mar)'
+        : 'Calendar (Jan–Dec)';
+      const hasSample = state.fds.some(f => f.isSample);
+      document.getElementById('sampleBanner').classList.toggle('hidden', !hasSample);
+    }
+
+    // =========================================================================
+    // MANAGE PROFILES MODAL
+    // =========================================================================
+    function openProfilesModal(editId = null) {
+      resetProfileForm();
+      renderProfilesModalList();
+      if (editId) editProfileInModal(editId);
+      document.getElementById('profilesModal').classList.remove('hidden');
+    }
+
+    function closeProfilesModal() {
+      document.getElementById('profilesModal').classList.add('hidden');
+    }
+
+    function resetProfileForm() {
+      document.getElementById('profEditId').value = '';
+      document.getElementById('profName').value = '';
+      document.getElementById('profTaxNote').value = '';
+      document.getElementById('profSenior').checked = false;
+      document.getElementById('profSaveBtn').textContent = 'Add Profile';
+      document.getElementById('profCancelEditBtn').classList.add('hidden');
+    }
+
+    function editProfileInModal(id) {
+      const p = getProfileById(id);
+      if (!p) return;
+      document.getElementById('profEditId').value = p.id;
+      document.getElementById('profName').value = p.name;
+      document.getElementById('profTaxNote').value = p.taxNote || '';
+      document.getElementById('profSenior').checked = Boolean(p.isSenior);
+      document.getElementById('profSaveBtn').textContent = 'Update Profile';
+      document.getElementById('profCancelEditBtn').classList.remove('hidden');
+    }
+
+    function saveProfileForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('profEditId').value;
+      const name = document.getElementById('profName').value.trim();
+      const taxNote = document.getElementById('profTaxNote').value.trim();
+      const isSenior = document.getElementById('profSenior').checked;
+      if (!name) return;
+
+      if (editId) {
+        const p = getProfileById(editId);
+        if (p) { p.name = name; p.taxNote = taxNote; p.isSenior = isSenior; }
+        showToast('Profile updated');
+      } else {
+        const newId = `prof-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+        const color = PROFILE_COLORS[state.profiles.length % PROFILE_COLORS.length];
+        state.profiles.push({ id: newId, name, taxNote, isSenior, color });
+        showToast('Profile added');
+      }
+
+      saveData();
+      resetProfileForm();
+      renderProfilesModalList();
+      renderGlobalProfileBar();
+      refreshCurrentTab();
+    }
+
+    function deleteProfile(id) {
+      if (state.profiles.length <= 1) {
+        showToast('At least one profile must remain');
+        return;
+      }
+      const linkedCount = state.fds.filter(f => f.holderId === id).length;
+      const fallback = state.profiles.find(p => p.id !== id);
+      const msg = linkedCount > 0
+        ? `This profile has ${linkedCount} FD(s). Deleting it will reassign them to "${fallback.name}". Continue?`
+        : 'Are you sure you want to delete this family member profile?';
+
+      openConfirmModal('Delete Profile', msg, () => {
+        if (linkedCount > 0) {
+          state.fds.forEach(f => { if (f.holderId === id) f.holderId = fallback.id; });
+        }
+        state.profiles = state.profiles.filter(p => p.id !== id);
+        if (state.ui.selectedProfileId === id) state.ui.selectedProfileId = 'all';
+        saveData();
+        renderProfilesModalList();
+        renderGlobalProfileBar();
+        refreshCurrentTab();
+        showToast('Profile deleted');
+      });
+    }
+
+    function renderProfilesModalList() {
+      document.getElementById('profilesModalList').innerHTML = state.profiles.map(p => {
+        const count = state.fds.filter(f => f.holderId === p.id).length;
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.color}"></span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(p.name)} ${p.isSenior ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">60+</span>' : ''}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(p.taxNote || '—')} • ${count} FD${count === 1 ? '' : 's'}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="editProfileInModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-600">Edit</button>
+              <button onclick="deleteProfile('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-600">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // FD MODAL & CRUD
+    // =========================================================================
+    function openFDModal(id = null) {
+      const modal = document.getElementById('fdModal');
+      const form = document.getElementById('fdForm');
+      form.reset();
+
+      // Populate holder dropdown
+      const holderSel = document.getElementById('fdHolderId');
+      holderSel.innerHTML = state.profiles.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+      if (id) {
+        const fd = state.fds.find(f => f.id === id);
+        if (!fd) return;
+        document.getElementById('fdModalTitle').textContent = 'Edit Fixed Deposit';
+        document.getElementById('fdId').value = fd.id;
+        holderSel.value = fd.holderId || state.profiles[0]?.id;
+        document.getElementById('fdBank').value = fd.bankName;
+        document.getElementById('fdRef').value = fd.fdReference || '';
+        document.getElementById('fdPrincipal').value = fd.principal;
+        document.getElementById('fdRate').value = fd.interestRate;
+        document.getElementById('fdStartDate').value = fd.startDate;
+        document.getElementById('fdTenureVal').value = fd.tenureValue;
+        document.getElementById('fdTenureUnit').value = fd.tenureUnit;
+        document.getElementById('fdMaturityDate').value = fd.maturityDate;
+        document.getElementById('fdStatus').value = fd.status;
+        document.getElementById('fdPayoutType').value = fd.payoutType;
+        document.getElementById('fdCompounding').value = fd.compoundingFrequency;
+        document.getElementById('fdTdsApplicable').checked = Boolean(fd.tdsApplicable);
+        document.getElementById('fdTdsRate').value = fd.tdsRate ?? state.settings.defaultTdsRate;
+        document.getElementById('fdTdsNote').value = fd.tdsSectionRuleNote || '';
+      } else {
+        document.getElementById('fdModalTitle').textContent = 'Add Fixed Deposit';
+        document.getElementById('fdId').value = '';
+        holderSel.value = state.ui.selectedProfileId !== 'all' ? state.ui.selectedProfileId : state.profiles[0]?.id;
+        document.getElementById('fdStartDate').value = toISO(new Date());
+        document.getElementById('fdTenureVal').value = 12;
+        document.getElementById('fdTenureUnit').value = 'months';
+        document.getElementById('fdTdsApplicable').checked = true;
+        document.getElementById('fdTdsRate').value = state.settings.defaultTdsRate;
+        document.getElementById('fdTdsNote').value = '';
+        recalcModalMaturity();
+      }
+      toggleModalTdsRate();
+      modal.classList.remove('hidden');
+    }
+
+    function closeFDModal() {
+      document.getElementById('fdModal').classList.add('hidden');
+    }
+
+    function recalcModalMaturity() {
+      const start = document.getElementById('fdStartDate').value;
+      const val = document.getElementById('fdTenureVal').value;
+      const unit = document.getElementById('fdTenureUnit').value;
+      if (start && val) {
+        document.getElementById('fdMaturityDate').value = computeMaturityDate(start, val, unit);
+      }
+    }
+
+    function toggleModalTdsRate() {
+      const checked = document.getElementById('fdTdsApplicable').checked;
+      document.getElementById('fdTdsRate').disabled = !checked;
+    }
+
+    function saveFDForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('fdId').value;
+      const payload = {
+        id: id || `fd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        isSample: false,
+        holderId: document.getElementById('fdHolderId').value,
+        bankName: document.getElementById('fdBank').value.trim(),
+        fdReference: document.getElementById('fdRef').value.trim(),
+        principal: Number(document.getElementById('fdPrincipal').value),
+        interestRate: Number(document.getElementById('fdRate').value),
+        startDate: document.getElementById('fdStartDate').value,
+        tenureValue: Number(document.getElementById('fdTenureVal').value),
+        tenureUnit: document.getElementById('fdTenureUnit').value,
+        maturityDate: document.getElementById('fdMaturityDate').value,
+        status: document.getElementById('fdStatus').value,
+        payoutType: document.getElementById('fdPayoutType').value,
+        compoundingFrequency: document.getElementById('fdCompounding').value,
+        tdsApplicable: document.getElementById('fdTdsApplicable').checked,
+        tdsRate: Number(document.getElementById('fdTdsRate').value) || 0,
+        tdsSectionRuleNote: document.getElementById('fdTdsNote').value.trim()
+      };
+
+      if (id) {
+        const idx = state.fds.findIndex(f => f.id === id);
+        if (idx !== -1) state.fds[idx] = payload;
+        showToast('FD updated');
+      } else {
+        state.fds.push(payload);
+        showToast('New FD added');
+      }
+
+      saveData();
+      updateHeaderBadge();
+      renderGlobalProfileBar();
+      closeFDModal();
+      refreshCurrentTab();
+    }
+
+    function duplicateFD(id) {
+      const fd = state.fds.find(f => f.id === id);
+      if (!fd) return;
+      state.fds.push({
+        ...fd,
+        id: `fd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        isSample: false,
+        fdReference: `${fd.fdReference || 'FD'} (Copy)`
+      });
+      saveData();
+      updateHeaderBadge();
+      renderGlobalProfileBar();
+      refreshCurrentTab();
+      showToast('FD duplicated');
+    }
+
+    function confirmDeleteFD(id) {
+      openConfirmModal('Delete FD', 'Are you sure you want to delete this Fixed Deposit record?', () => {
+        state.fds = state.fds.filter(f => f.id !== id);
+        saveData();
+        updateHeaderBadge();
+        renderGlobalProfileBar();
+        refreshCurrentTab();
+        showToast('FD deleted');
+      });
+    }
+
+    function confirmClearSample() {
+      openConfirmModal('Clear Sample Data', 'This will remove only the preloaded sample FDs and keep your family profiles and any FDs you added.', () => {
+        state.fds = state.fds.filter(f => !f.isSample);
+        saveData();
+        updateHeaderBadge();
+        renderGlobalProfileBar();
+        refreshCurrentTab();
+        showToast('Sample data cleared');
+      });
+    }
+
+    function confirmResetAll() {
+      openConfirmModal('Reset All Data', 'This will permanently delete ALL FDs and reset profiles & settings to defaults.', () => {
+        state.profiles = JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+        state.fds = [];
+        state.ui.selectedProfileId = 'all';
+        state.whatIfOverrides = {};
+        state.settings = { defaultTdsRate: 10, cumulativeTdsMode: 'quarterly_accrual', quarterSystem: 'FY' };
+        saveData();
+        updateHeaderBadge();
+        renderGlobalProfileBar();
+        refreshCurrentTab();
+        showToast('All data reset');
+      });
+    }
+
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmOkBtn').onclick = () => {
+        const fn = confirmCallback;
+        closeConfirmModal();
+        if (fn) fn();
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // =========================================================================
+    // EXPORT & IMPORT
+    // =========================================================================
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        profiles: state.profiles,
+        fds: state.fds,
+        settings: state.settings
+      }, null, 2);
+      downloadBlob(payload, `fd-tracker-family-backup-${toISO(new Date())}.json`, 'application/json');
+      showToast('JSON backup downloaded (profiles + FDs)');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.fds)) throw new Error('Invalid format');
+          if (Array.isArray(parsed.profiles) && parsed.profiles.length) state.profiles = parsed.profiles;
+          state.fds = parsed.fds;
+          if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+          state.ui.selectedProfileId = 'all';
+          saveData();
+          updateHeaderBadge();
+          renderGlobalProfileBar();
+          refreshCurrentTab();
+          showToast(`Imported ${state.fds.length} FDs across ${state.profiles.length} profiles`);
+        } catch (err) {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportCSV() {
+      const headers = ['Holder','Bank','Reference','Principal','Rate','StartDate','MaturityDate','Tenure','TenureUnit','PayoutType','Compounding','TDSApplicable','TDSRate','TDSNote','Status'];
+      const rows = getScopedFDs().map(f => [
+        `"${getProfileName(f.holderId).replace(/"/g, '""')}"`,
+        `"${(f.bankName || '').replace(/"/g, '""')}"`,
+        `"${(f.fdReference || '').replace(/"/g, '""')}"`,
+        f.principal, f.interestRate, f.startDate, f.maturityDate, f.tenureValue, f.tenureUnit,
+        f.payoutType, f.compoundingFrequency, f.tdsApplicable ? 'Yes' : 'No', f.tdsRate,
+        `"${(f.tdsSectionRuleNote || '').replace(/"/g, '""')}"`,
+        f.status
+      ].join(','));
+      downloadBlob([headers.join(','), ...rows].join('\n'), `fd-register-${state.ui.selectedProfileId}-${toISO(new Date())}.csv`, 'text/csv');
+      showToast('CSV exported');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      updateHeaderBadge();
+      renderGlobalProfileBar();
+      applyPreset('current_fy');
+    });
+  </script>
+</body>
+</html>
